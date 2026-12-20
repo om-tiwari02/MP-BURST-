@@ -1,0 +1,121 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Review Test - MP BURST{% endblock %}
+
+{% block content %}
+<div class="review-container">
+    <div class="review-header">
+        <h2>Test Review</h2>
+        <div class="score-card">
+            {% set graded = review_data | selectattr('correct_answer') | list | length %}
+            <h3>Score: {{ session.score | round(2) }} / {{ graded * 3 }}</h3>
+            {% if graded < session.total_questions %}<p>{{ session.total_questions - graded }} deleted or pending questions excluded from scoring.</p>{% endif %}
+        </div>
+        <a href="/dashboard" class="btn btn-outline">Back to Dashboard</a>
+        <a href="/api/tests/{{ session.id }}/answer-key" class="btn btn-outline">Download answer key</a>
+        <button type="button" class="btn btn-primary retest-btn" data-session-id="{{ session.id }}">Retest (shuffled)</button>
+        <p>Retest starts a fresh attempt with the same questions in random order and the same time limit.</p>
+        <p class="retest-error" role="alert" hidden></p>
+    </div>
+    
+    {% for q in review_data %}
+    <span id="question-{{ q.id }}"></span>
+    <div class="question-card review-card {% if q.correct_answer %}{% if q.is_correct %}correct{% elif q.user_answer %}incorrect{% else %}unattempted{% endif %}{% else %}{% if q.user_answer %}pending{% else %}unattempted{% endif %}{% endif %}">
+        <div class="question-header">
+            <h3>Question {{ loop.index }} · {{ q.paper }} {{ q.year }} · {{ q.topic }}</h3>
+            <div class="status-badge">
+                {% if q.correct_answer %}
+                    {% if q.is_correct %}
+                    <span class="badge success">Correct (+3)</span>
+                    {% elif q.user_answer %}
+                    <span class="badge danger">Incorrect (−1)</span>
+                    {% else %}
+                    <span class="badge warning">Unattempted (0)</span>
+                    {% endif %}
+                {% else %}
+                    {% if q.user_answer %}
+                    <span class="badge secondary">Excluded from scoring</span>
+                    {% else %}
+                    <span class="badge warning">Unattempted (0)</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if q.figure %}<img src="{{ q.figure }}" alt="Original CSAT diagram" style="max-width:100%;max-height:460px" loading="lazy">{% endif %}
+        <div class="bilingual-split">
+            <!-- English Side -->
+            <div class="lang-col en">
+                <p class="q-text">{{ q.question_en }}</p>
+                <div class="options">
+                    {% for opt in q.options_en %}
+                    {% set opt_letter = loop.index0 | replace(0, 'A') | replace(1, 'B') | replace(2, 'C') | replace(3, 'D') %}
+                    <div class="option-display {% if q.correct_answer and opt_letter in q.correct_answer %}is-correct{% endif %} {% if q.correct_answer and opt_letter == q.user_answer and not q.is_correct %}is-wrong{% endif %}">
+                        <span class="opt-letter">{{ opt_letter }}</span>
+                        <span class="opt-text">{{ opt }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Hindi Side -->
+            <div class="lang-col hi">
+                <p class="q-text">{{ q.question_hi }}</p>
+                <div class="options">
+                    {% for opt in q.options_hi %}
+                    {% set opt_letter = loop.index0 | replace(0, 'A') | replace(1, 'B') | replace(2, 'C') | replace(3, 'D') %}
+                    <div class="option-display {% if q.correct_answer and opt_letter in q.correct_answer %}is-correct{% endif %} {% if q.correct_answer and opt_letter == q.user_answer and not q.is_correct %}is-wrong{% endif %}">
+                        <span class="opt-letter">{{ opt_letter }}</span>
+                        <span class="opt-text">{{ opt }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="answer-meta">
+            <p><strong>Correct Answer:</strong> {{ q.correct_answer | join(' or ') if q.correct_answer else 'Excluded' }}
+                <small>Study explanations are AI-generated. See the linked key for the accepted options.</small>
+            </p>
+            <p><strong>Your Answer:</strong> {{ q.user_answer or 'Unattempted' }}</p>
+            {% if q.explanation_en or q.explanation_hi or q.source_urls %}
+            <details class="answer-explanation">
+                <summary>Answer explanation / उत्तर की व्याख्या</summary>
+                <p><strong>English:</strong> {{ q.explanation_en or 'Not available yet.' }}</p>
+                <p><strong>हिन्दी:</strong> {{ q.explanation_hi or 'अभी उपलब्ध नहीं है।' }}</p>
+                {% if q.source_urls %}
+                <p><strong>Sources:</strong>
+                    {% for source in q.source_urls %}
+                    <a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>{% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+                {% endif %}
+            </details>
+            {% endif %}
+            <button class="btn btn-sm btn-secondary open-chat-btn" data-qid="{{ q.id }}">Ask AI Tutor</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Floating Chatbot Modal -->
+<div id="chat-modal" class="chat-modal hidden" data-session="{{ session.id }}">
+    <div class="chat-header">
+        <h3>AI Tutor</h3>
+        <button id="close-chat" class="close-btn">&times;</button>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+        <!-- Messages will go here -->
+    </div>
+    <form id="chat-form" class="chat-input-area">
+        <input type="hidden" id="chat-qid" value="">
+        <input type="text" id="chat-input" placeholder="Ask about this question..." maxlength="2000" required>
+        <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chat.js"></script>
+<script src="/static/js/retest.js"></script>
+{% endblock %}

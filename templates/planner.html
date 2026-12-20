@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Preparation Planner - MP BURST{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/planner.css">{% endblock %}
+{% block content %}
+<div class="planner">
+<header><p class="eyebrow">YOUR ROAD TO EXAM DAY</p><h1>Build your preparation plan</h1><p>Tell us when your exam is and what you want to practise. We will suggest the tests.</p></header>
+<form id="plan-form" class="planner-card">
+<h2>1. When is your real exam?</h2>
+<div class="planner-fields"><label>Exam date &amp; time<input id="exam" type="datetime-local" required></label><label>Paper<select id="paper"><option value="GS1">GS Paper 1</option><option value="CSAT">CSAT Paper 2</option></select></label></div>
+<label for="number-of-tests">Number of tests</label>
+<input id="number-of-tests" type="number" min="1" max="100" step="1" value="5" required aria-describedby="test-count-help">
+<p id="test-count-help">We will schedule exactly this many tests before your exam.</p>
+<label for="questions-per-test">Maximum questions per test</label>
+<input id="questions-per-test" type="number" min="1" max="100" step="1" value="20" required aria-describedby="question-count-help">
+<p id="question-count-help">Attempted and unused questions are included. If questions are limited, we divide them equally across your tests. For example, 23 questions across 5 tests gives 4 questions per test, with 3 left for later. Every test gets the same count and 72 seconds per question.</p>
+<h2>2. What do you want to practise?</h2>
+<p>Tick topics below, or select a whole subject. No keyboard shortcuts needed.</p>
+<div class="topic-tools"><input id="topic-search" type="search" placeholder="Find a subject or topic" aria-label="Find a subject or topic"><button type="button" id="select-all" class="btn btn-outline">Select all</button><button type="button" id="clear-all" class="btn btn-outline">Clear</button></div>
+<p id="selection-count" role="status">Loading topics...</p><div id="topic-list"></div>
+<button id="preview" class="btn btn-primary" disabled>Create my plan</button>
+</form>
+<p id="plan-message" role="status"></p>
+<button id="balance" type="button" class="btn btn-outline" hidden>Make all unstarted tests equal</button>
+<section id="plan-review" class="planner-card" hidden><h2>3. Review your plan</h2><p id="plan-summary"></p><p>Suggested times are editable. Remove any test you do not want, then confirm your schedule.</p><div id="schedule"></div><button id="confirm" class="btn btn-primary" hidden>Confirm my schedule</button><p class="planner-note">Times use your device's timezone. Confirmed tests start on the server at their scheduled time, even if you close the browser. The timer keeps running while you are away. Keep any MP BURST page open to enter automatically, or return before the test ends.</p></section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/planner.js?v=6"></script>{% endblock %}

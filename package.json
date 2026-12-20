@@ -1,0 +1,14 @@
+{
+  "name": "mpburst",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "predev": ".venv\\Scripts\\python.exe -m scripts.migrate_mongo --if-pending --activate",
+    "db:migrate": ".venv\\Scripts\\python.exe -m scripts.migrate_mongo --activate",
+    "dev": ".venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --reload-dir app",
+    "start": ".venv\\Scripts\\python.exe -m scripts.serve"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.8"
+  }
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MP BURST — MPPSC Exam Prep{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+    <link rel="stylesheet" href="/static/css/burst.css?v=1">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">M<span>+</span></span>MP BURST</a>
+            <ul class="nav-links" aria-label="Main navigation">
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/planner">Planner</a></li>
+                <li><a href="/progress">Progress</a></li>
+                <li><form method="post" action="/logout"><button class="btn btn-outline" type="submit">Logout</button></form></li>
+            </ul>
+            <button class="palette-button" type="button" id="palette-toggle" aria-label="Change colour theme">Colour <span aria-hidden="true">◐</span></button>
+        </div>
+    </nav>
+    
+    <main class="container" id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="site-footer container"><strong>MP BURST</strong><span>A little practice. A little progress. Every day.</span></footer>
+    {% block scripts %}{% endblock %}
+    <script src="/static/js/burst.js?v=1" defer></script>
+    <script src="/static/js/schedule-watch.js?v=1" defer></script>
+</body>
+</html>

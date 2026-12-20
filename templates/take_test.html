@@ -1,0 +1,112 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Taking Test - MP BURST{% endblock %}
+
+{% block content %}
+<div class="test-container">
+    <div class="test-header">
+        <h2>{{ session.session_type.value }} Test ({{ section }})</h2>
+        <div class="timer" id="test-timer">Time Left: <span id="time-display">--:--</span></div>
+    </div>
+    
+    <p>Correct +3 · Incorrect −1 · Skipped 0 · Selections save automatically.</p>
+    <form id="test-form">
+        {% for q in questions %}
+        <div class="question-card">
+            <div class="question-header">
+                <h3>Question {{ loop.index }}</h3>
+            </div>
+            
+            {% if q.figure %}<img src="{{ q.figure }}" alt="Original CSAT diagram" style="max-width:100%;max-height:460px" loading="lazy">{% endif %}
+            <div class="bilingual-split">
+                <!-- English Side -->
+                <div class="lang-col en">
+                    <p class="q-text">{{ q.question_en }}</p>
+                    <div class="options">
+                        {% for opt in q.options_en %}
+                        <label class="option-label">
+                            {% set letters = ['A', 'B', 'C', 'D'] %}
+                            <input type="radio" name="q_{{ q.id }}" value="{{ letters[loop.index0] }}" {% if q.selected == letters[loop.index0] %}checked{% endif %}>
+                            <span class="opt-letter">{{ letters[loop.index0] }}</span>
+                            <span class="opt-text">{{ opt }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- Hindi Side -->
+                <div class="lang-col hi">
+                    <p class="q-text">{{ q.question_hi }}</p>
+                    <div class="options">
+                        {% for opt in q.options_hi %}
+                        <label class="option-label">
+                            <input type="radio" name="q_hi_{{ q.id }}" value="{{ 'ABCD'[loop.index0] }}" {% if q.selected == 'ABCD'[loop.index0] %}checked{% endif %}>
+                            {% set letters = ['A', 'B', 'C', 'D'] %}
+                            <span class="opt-letter">{{ letters[loop.index0] }}</span>
+                            <span class="opt-text">{{ opt }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        
+        <div class="test-actions">
+            <button type="submit" class="btn btn-primary btn-large">{% if first_paper %}Submit GS1 and start CSAT{% else %}Submit Test{% endif %}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form = document.getElementById('test-form');
+const statusLine = document.createElement('div');
+document.querySelector('.test-header').append(statusLine);
+const end = performance.now() + {{ remaining_ms }};
+let submitting = false;
+let saves = Promise.resolve();
+async function send(action, answers) {
+    const res = await fetch('/api/tests/{{ session.id }}/'+action+'?section={{ section }}', {
+        method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify({answers})
+    });
+    if(res.status===401) location.assign('/login');
+    if(!res.ok) throw Error('Request failed');
+    const result = await res.json();
+    if(!result.saved) location.replace((result.finished?'/review/':'/test/')+'{{ session.id }}');
+}
+form.addEventListener('change', e=>{
+    const id = Number(e.target.name.split('_').pop());
+    const answer = e.target.value;
+    for(const name of ['q_'+id,'q_hi_'+id]) form.elements[name].value=answer;
+    statusLine.textContent='Saving…';
+    saves=saves.then(()=>send('save',[{question_id:id,answer}]))
+        .then(()=>statusLine.textContent='Saved').catch(()=>statusLine.textContent='Save failed. Submit before time runs out.');
+});
+async function finish(){
+    if(submitting) return;
+    submitting=true;
+    const answers=Array.from(form.querySelectorAll('.en input:checked'), el=>({question_id:Number(el.name.slice(2)),answer:el.value}));
+    try {
+        await saves;
+        await send('submit',answers);
+    } catch {
+        submitting=false;
+        statusLine.textContent='Could not submit. Check your connection and retry.';
+    }
+}
+form.onsubmit=e=>{e.preventDefault();finish()};
+function tick(){
+    const seconds=Math.max(0,Math.ceil((end-performance.now())/1000));
+    document.getElementById('time-display').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    if(!seconds){
+        clearInterval(timer);
+        form.querySelectorAll('input').forEach(input=>input.disabled=true);
+        finish();
+    }
+}
+const timer=setInterval(tick,250);
+tick();
+</script>
+{% endblock %}

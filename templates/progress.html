@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Your Progress - MPPSC{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/progress.css">{% endblock %}
+{% block content %}
+<div class="progress-page">
+    <h1>Your Progress</h1>
+    <p>Track completed tests, find topics to revise, and revisit repeated mistakes.</p>
+    <form action="/progress" method="get" class="progress-filter">
+        <label for="progress-paper">Paper</label>
+        <select id="progress-paper" name="paper">
+            <option value="GS1" {% if selected_paper == 'GS1' %}selected{% endif %}>GS1</option>
+            <option value="CSAT" {% if selected_paper == 'CSAT' %}selected{% endif %}>CSAT</option>
+        </select>
+        <button class="btn btn-outline" type="submit">Filter</button>
+        <a href="/progress" class="btn btn-outline">All papers</a>
+        <strong>Showing: {{ selected_paper or 'All papers' }}</strong>
+    </form>
+    {% if not progress.completed %}
+    <section class="progress-panel">
+        <h2>No results yet</h2>
+        <p>Complete a test{% if selected_paper %} for {{ selected_paper }}{% endif %} to see your progress. In-progress tests and questions excluded from scoring are not counted.</p>
+        <a class="btn btn-primary" href="/dashboard">Start a test</a>
+    </section>
+    {% else %}
+    <div class="progress-stats">
+        <div><strong>{{ progress.completed }}</strong><span>Completed tests</span></div>
+        <div><strong>{{ progress.accuracy if progress.accuracy is not none else '—' }}{% if progress.accuracy is not none %}%{% endif %}</strong><span>Accuracy · {{ progress.attempted }} answered</span></div>
+        <div><strong>{{ progress.weak_count }}</strong><span>Topics needing practice</span></div>
+        <div><strong>{{ progress.repeated | length }}</strong><span>Questions missed repeatedly</span></div>
+    </div>
+    <section class="progress-panel">
+        <h2>Score over time</h2>
+        <p>Score as a percentage of available marks (+3 correct, −1 incorrect). Tests appear in completion order; retests count as separate attempts. Paper filters show only that paper's questions.</p>
+        {% if progress.change is not none %}<p><strong>Latest change: {{ '%+.1f' | format(progress.change) }} percentage points</strong> compared with the previous test. Test difficulty and topics may differ.</p>{% endif %}
+        <div class="chart-scroll">
+            <svg class="score-chart" viewBox="0 0 900 355" role="img" aria-labelledby="score-title score-desc">
+                <title id="score-title">Score percentage by completed test</title>
+                <desc id="score-desc">Each point links to its test review. Exact scores and dates are in the results table below.</desc>
+                {% for tick in [100, 80, 60, 40, 20, 0, -20, -40] %}
+                <line x1="65" x2="855" y1="{{ 30 + (100-tick)*2 }}" y2="{{ 30 + (100-tick)*2 }}" class="chart-grid"/>
+                <text x="53" y="{{ 35 + (100-tick)*2 }}" text-anchor="end">{{ tick }}%</text>
+                {% endfor %}
+                <polyline fill="none" class="chart-line" points="{% for p in progress.points %}{{ p.x }},{{ p.y }} {% endfor %}"/>
+                {% for p in progress.points %}
+                <a href="/review/{{ p.id }}" aria-label="Review test {{ p.id }}, score {{ p.percent }} percent">
+                    <circle cx="{{ p.x }}" cy="{{ p.y }}" r="5" class="chart-dot"><title>Test #{{ p.id }} · {{ p.date }} · {{ p.score }}/{{ p.maximum }} ({{ p.percent }}%)</title></circle>
+                </a>
+                {% endfor %}
+                <text x="65" y="340">First completed test</text>
+                <text x="855" y="340" text-anchor="end">Latest completed test</text>
+            </svg>
+        </div>
+        <details><summary>View exact results</summary>
+            <div class="progress-table"><table class="history-table">
+                <thead><tr><th>Test</th><th>Completed</th><th>Type</th><th>Score</th><th>Score %</th></tr></thead>
+                <tbody>{% for p in progress.points %}<tr><td><a href="/review/{{ p.id }}">#{{ p.id }}</a></td><td>{{ p.date }} UTC</td><td>{{ p.kind }}</td><td>{{ p.score }}/{{ p.maximum }}</td><td>{{ p.percent }}%</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </details>
+    </section>
+    <section class="progress-panel">
+        <h2>Topics to revise</h2>
+        <p>Highlighted topics have accuracy below 60% across at least 3 answered attempts. Skips are shown separately. Repeated attempts count; small samples are marked “Limited data”.</p>
+        {% if not progress.weak_count %}<p>No topics currently meet the weak-topic threshold.</p>{% endif %}
+        <div class="progress-table"><table class="history-table">
+            <thead><tr><th>Paper / Subject</th><th>Topic</th><th>Correct</th><th>Incorrect</th><th>Skipped</th><th>Accuracy</th><th>Status</th></tr></thead>
+            <tbody>{% for t in progress.topics %}
+            <tr {% if t.weak %}class="weak-topic"{% endif %}><td>{{ t.paper }} / {{ t.subject }}</td><td>{{ t.topic }}</td><td>{{ t.correct }}</td><td>{{ t.incorrect }}</td><td>{{ t.skipped }}</td><td>{{ (t.accuracy|string + '%') if t.accuracy is not none else '—' }}</td><td>{{ t.status }}</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </section>
+    <section class="progress-panel">
+        <h2>Repeated mistakes</h2>
+        <p>Questions answered incorrectly in at least two completed tests, including retests.</p>
+        {% for q in progress.repeated %}
+        <article class="repeat-question">
+            <strong>{{ q.incorrect }} incorrect attempts</strong> · {{ q.correct }} correct · {{ q.skipped }} skipped
+            <p>{{ q.paper }} · {{ q.subject }} · {{ q.topic }}</p>
+            <p>{{ q.text }}</p>
+            <p>Latest attempt: <strong>{{ q.latest }}</strong>{% if q.latest == 'correct' %} — improved on the latest attempt{% endif %}</p>
+            <a class="btn btn-outline" href="/review/{{ q.session_id }}#question-{{ q.id }}">Review question &amp; explanation</a>
+        </article>
+        {% else %}<p>No repeated incorrect answers yet.</p>{% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

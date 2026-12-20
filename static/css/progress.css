@@ -1,0 +1,20 @@
+.progress-page { padding-bottom: 3rem; }
+.progress-filter { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0; }
+.progress-filter select { padding: .6rem; border: 1px solid var(--border-color); border-radius: 6px; }
+.progress-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+.progress-stats > div, .progress-panel { background: white; border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem; }
+.progress-stats strong { display: block; font-size: 2rem; color: var(--primary-color); }
+.progress-stats span { color: var(--text-muted); }
+.progress-panel { margin-top: 1.5rem; }
+.progress-panel p { margin: .65rem 0; }
+.chart-scroll, .progress-table { overflow-x: auto; }
+.score-chart { width: 100%; min-width: 550px; display: block; }
+.score-chart text { font-size: 13px; fill: #475569; }
+.chart-grid { stroke: #e2e8f0; }
+.chart-line { stroke: #2563eb; stroke-width: 3; }
+.chart-dot { fill: #2563eb; stroke: white; stroke-width: 2; }
+.score-chart a:hover .chart-dot, .score-chart a:focus .chart-dot { fill: #0f172a; r: 8; }
+.progress-panel summary { cursor: pointer; color: var(--primary-color); padding: .5rem 0; }
+.progress-panel .weak-topic { background: #fff1f2; }
+.weak-topic td:last-child { color: #9f1239; font-weight: 700; }
+.repeat-question { border-left: 4px solid #d97706; padding: 1rem; margin-top: 1rem; background: #fffbeb; }

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if mode == 'login' %}Login{% else %}Register{% endif %} - MP BURST
+{% endblock %}
+
+{% block content %}
+<div class="auth-container" style="max-width: 400px; margin: 4rem auto; padding: 2rem; background: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);">
+    <h2 style="text-align: center; margin-bottom: 2rem;">
+        {% if mode == 'login' %}Log in to MP BURST{% else %}Create your MP BURST account{% endif %}
+    </h2>
+    
+    {% if error %}
+    <div class="alert alert-danger" style="background-color: #fee2e2; color: #991b1b; padding: 0.75rem; border-radius: 0.25rem; margin-bottom: 1rem;">
+        {{ error }}
+    </div>
+    {% endif %}
+    {% if message %}
+    <div class="alert" role="status">{{ message }}</div>
+    {% endif %}
+    
+    <form method="POST" action="{% if mode == 'login' %}/login{% else %}/register{% endif %}">
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required style="width: 100%;">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required style="width: 100%;">
+        </div>
+        
+        <button data-retry-after="{{ retry_after or 0 }}" type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+            {% if mode == 'login' %}Log in{% else %}Register{% endif %}
+        </button>
+    </form>
+    
+    <div style="text-align: center; margin-top: 1.5rem;">
+        {% if mode == 'login' %}
+        <p><a href="/forgot-password">Forgot password?</a></p>
+        <p>Don't have an account? <a href="/register">Register here</a></p>
+        {% else %}
+        <p>Already have an account? <a href="/login">Login here</a></p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="/static/js/otp.js"></script>{% endblock %}

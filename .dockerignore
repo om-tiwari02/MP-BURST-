@@ -1,0 +1,12 @@
+.env
+.env.*
+.venv
+.git
+node_modules
+.ui-tools
+data
+*.db
+*.db-*
+**/__pycache__
+**/*.pyc
+*.pdf

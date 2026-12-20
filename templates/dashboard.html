@@ -1,0 +1,212 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Dashboard - MP BURST{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <section class="welcome-banner">
+        <div><span class="section-kicker">YOUR PREPARATION HQ</span><h1>Small steps.<br>Big exam energy.</h1><p>Your next practice session starts here. Pick a topic and make today count.</p><a href="#practice" class="btn btn-light">Let's practise <span aria-hidden="true">↗</span></a></div>
+        <div class="welcome-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="art-star">✦</span><div class="art-note">LEARN<br><strong>PRACTISE</strong><br>REPEAT<span>↗</span></div></div>
+    </section>
+    {% set completed = sessions | selectattr('end_time') | list %}
+    <div class="dashboard-stats"><div><span>Tests completed</span><strong>{{ completed | length }}</strong></div><div><span>In progress</span><strong>{{ sessions | length - completed | length }}</strong></div><div><span>Questions in completed tests</span><strong>{{ completed | sum(attribute='total_questions') }}</strong></div></div>
+    <div class="feature-grid">
+        <a class="feature-card feature-violet" href="#practice"><span class="feature-icon" aria-hidden="true">↗</span><strong>Practice your way</strong><p>Year-wise, topic-wise or a full mock.</p><span class="feature-link">Start a test →</span></a>
+        <a class="feature-card feature-peach" href="/planner"><span class="feature-icon" aria-hidden="true">▦</span><strong>Make a game plan</strong><p>Turn your exam date into a study schedule.</p><span class="feature-link">Open planner →</span></a>
+        <a class="feature-card feature-teal" href="/progress"><span class="feature-icon" aria-hidden="true">↗</span><strong>See your progress</strong><p>Find your strengths and topics to revisit.</p><span class="feature-link">Explore results →</span></a>
+    </div>
+    
+<div class="test-generation-form" id="practice">
+    <span class="section-kicker">BUILD YOUR NEXT SESSION</span>
+    <h2>Start a New Test</h2>
+    <div class="quick-modes" aria-label="Quick test choices"><button type="button" data-test-mode="YEAR">Past papers</button><button type="button" data-test-mode="TOPIC">Topic practice</button><button type="button" data-test-mode="MOCK">Full mock</button></div>
+    <div id="generate-test-message" class="alert hidden" role="alert"></div>
+    <form id="generate-test-form">
+            <div class="form-group" id="paper-group">
+                <label for="paper">Paper</label>
+                <select id="paper" name="paper">
+                    <option value="GS1">GS Paper 1</option>
+                    <option value="CSAT">CSAT Paper 2</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="test_type">Test Type</label>
+                <select id="test_type" name="test_type">
+                    <option value="MOCK">Full mock · GS1 and CSAT</option>
+                    <option value="PAPER">Single paper mock</option>
+                    <option value="YEAR" selected>Year-wise PYQ</option>
+                    <option value="TOPIC">Topic-wise</option>
+                    <option value="CUSTOM">Custom Practice</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="year-group" hidden>
+                <label for="year">Exam year</label>
+                <select id="year" name="year"></select>
+            </div>
+
+            <div class="form-group" id="subject-group" hidden>
+                <label for="subject">Subject</label>
+                <select id="subject" name="subject"></select>
+            </div>
+
+            <div class="form-group" id="topic-group" hidden>
+                <label for="topic">Topic (optional)</label>
+                <select id="topic" name="topic"><option value="">All topics</option></select>
+            </div>
+
+            <div class="form-group" id="count-group">
+                <label for="count">Number of questions</label>
+                <input id="count" name="count" type="number" min="1" max="100" value="20">
+
+            </div>
+            
+            <p id="time-estimate" role="status"></p><button id="start-test" disabled type="submit" class="btn btn-primary">Generate Test</button>
+        </form>
+    </div>
+    
+    <div class="test-history">
+        <h2>Recent Tests</h2>
+        {% if sessions %}
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Paper</th>
+                    <th>Score</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td>{{ s.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ s.session_type.value }}</td>
+                    <td>{% if s.session_type.value == 'MOCK' %}GS1 + CSAT{% else %}{{ s.paper.value }}{% endif %}</td>
+                    <td>{{ s.score | round(2) if s.end_time else 'In progress' }}</td>
+                    <td>
+                        {% if s.end_time %}
+                        <a href="/review/{{ s.id }}" class="btn btn-sm btn-outline">Review</a>
+                        <button type="button" class="btn btn-sm btn-primary retest-btn" data-session-id="{{ s.id }}">Retest (shuffled)</button>
+                        <p class="retest-error" role="alert" hidden></p>
+                        {% else %}
+                        <a href="/test/{{ s.id }}" class="btn btn-sm btn-primary">Resume</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No tests taken yet. Start practicing!</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/retest.js"></script>
+<script>
+const paperSelect = document.getElementById('paper');
+const typeSelect = document.getElementById('test_type');
+const yearSelect = document.getElementById('year');
+const subjectSelect = document.getElementById('subject');
+const topicSelect = document.getElementById('topic');
+const countInput = document.getElementById('count');
+let availableOptions = {years: [], subjects: [], topics: [], available: 0};
+
+async function loadOptions() {
+    const paper=paperSelect.value;
+    document.getElementById('start-test').disabled=true;
+    const response=await fetch('/api/tests/options?paper='+paper);
+    if(response.status===401) return location.assign('/login');
+    const data=await response.json();
+    if(paper!==paperSelect.value) return;
+    availableOptions=data;
+    yearSelect.replaceChildren(...data.years.map(y=>new Option(y,y)));
+    subjectSelect.replaceChildren(...data.subjects.map(s=>new Option(s,s)));
+    updateTopics();
+    updateFields();
+}
+
+function updateTopics() {
+    const selected = subjectSelect.value;
+    const topics = selected ? (availableOptions.topics_by_subject[selected] || []) : availableOptions.topics;
+    topicSelect.replaceChildren(new Option('All topics', ''));
+    const freq=t=>availableOptions.counts.filter(r=>r.subject===selected && r.topic===t).reduce((a,r)=>a+r.total,0);
+    topics.sort((a,b)=>freq(b)-freq(a)).forEach(t=>topicSelect.add(new Option(t+' ('+freq(t)+')',t)));
+    updateFields();
+}
+
+function updateFields(e) {
+    const type=typeSelect.value, mock=type==='MOCK', fixed=mock||type==='PAPER';
+    for(const [name,visible] of Object.entries({paper:!mock,year:type==='YEAR',subject:type==='TOPIC',topic:type==='TOPIC',count:!fixed}))
+        document.getElementById(name+'-group').hidden=!visible;
+    countInput.disabled=fixed;
+    countInput.required=!fixed;
+    const rows=(availableOptions.counts||[]).filter(r=>{
+        if(type==='YEAR') return r.year===Number(yearSelect.value);
+        if(type==='TOPIC') return r.subject===subjectSelect.value && (!topicSelect.value || r.topic===topicSelect.value);
+        return true;
+    });
+    const left=rows.reduce((a,r)=>a+r.unused,0);
+    countInput.max=Math.max(1,left);
+    if(e?.target!==countInput && !fixed) countInput.value=Math.min(Number(countInput.value)||20,Math.max(1,left));
+    const n=fixed?100:Number(countInput.value);
+    document.getElementById('time-estimate').textContent=mock?'100 GS1 questions, then 100 CSAT questions · 120 minutes each':
+        left+' unused questions · '+Math.floor(n*72/60)+' min '+n*72%60+' sec'+(type==='PAPER'?' · 100 questions':'');
+    document.getElementById('start-test').disabled=!mock && (!n || n>left);
+}
+yearSelect.addEventListener('change',updateFields);
+topicSelect.addEventListener('change',updateFields);
+paperSelect.addEventListener('change', loadOptions);
+typeSelect.addEventListener('change', updateFields);
+subjectSelect.addEventListener('change', updateTopics);
+countInput.addEventListener('input', updateFields);
+loadOptions();
+
+document.getElementById('generate-test-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const paper = document.getElementById('paper').value;
+    const test_type = document.getElementById('test_type').value;
+    const messageBox = document.getElementById('generate-test-message');
+    messageBox.className = 'alert hidden';
+    messageBox.textContent = '';
+    
+    try {
+        const response = await fetch('/api/tests/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                test_type: test_type==='PAPER'?'CUSTOM':test_type,
+                paper: paper,
+                year: test_type === 'YEAR' ? Number(yearSelect.value) : null,
+                subject: test_type === 'TOPIC' ? subjectSelect.value : null,
+                topic: test_type === 'TOPIC' ? (topicSelect.value || null) : null,
+                count: test_type === 'MOCK' ? 200 : test_type==='PAPER'?100:Number(countInput.value)
+            })
+        });
+        
+        const contentType = response.headers.get('content-type') || '';
+        const data = contentType.includes('application/json')
+            ? await response.json()
+            : { detail: await response.text() };
+
+        if (response.ok) {
+            window.location.href = `/test/${data.session_id}`;
+        } else if (response.status === 401) {
+            window.location.href = '/login';
+        } else {
+            messageBox.textContent = data.detail || 'Failed to generate test.';
+            messageBox.className = 'alert alert-danger';
+        }
+    } catch (err) {
+        messageBox.textContent = 'Could not reach the server. Make sure uvicorn is still running on http://localhost:8000, then try again.';
+        messageBox.className = 'alert alert-danger';
+    }
+});
+</script>
+{% endblock %}
