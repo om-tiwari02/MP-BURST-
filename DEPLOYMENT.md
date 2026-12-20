@@ -16,7 +16,6 @@ SMTP_USER=<sender address>
 SMTP_PASSWORD=<new Gmail app password>
 GROQ_API_KEY=<new key>
 ACCESS_TOKEN_EXPIRE_MINUTES=720
-SCHEDULER_ENABLED=1
 FORWARDED_ALLOW_IPS=127.0.0.1
 PORT=8000
 ```
@@ -25,13 +24,13 @@ Only trust the actual reverse proxy IP/network in FORWARDED_ALLOW_IPS. Do not us
 
 ## Run
 
-Use Python 3.12 and Node 22. Install with `pip install -r requirements.lock` and `npm ci --omit=dev`, then run `python -m scripts.serve`. On the existing Windows checkout, `npm start` uses its virtual environment. The production entry point uses no reload and one worker with the scheduler enabled. Run it under your host's restart policy. A Dockerfile is included; build with `docker build -t mpburst .` and supply secrets at runtime. The Docker build still needs verification on the deployment host.
+Use Python 3.12. Install with `pip install -r requirements.lock`, then run `python -m scripts.serve`. On the existing Windows checkout, `npm start` uses its virtual environment. The production entry point uses no reload and one worker with the scheduler enabled. Run it under your host's restart policy. A Dockerfile is included; build with `docker build -t mpburst .` and supply secrets at runtime. The Docker build still needs verification on the deployment host.
 
-Set APP_ENV=development for local `npm run dev`. Set SCHEDULER_ENABLED=1 locally when testing automatic schedules. Do not run production against a disposable SQLite file. Existing import/answer-enrichment scripts still target local SQL; do not use them as cloud updates. Import on a separate staging copy and explicitly migrate/validate data before replacing a production bank.
+Set APP_ENV=development for local `npm run dev`. On Vercel, add CRON_SECRET and use the included once-per-minute cron route for due schedules. Vercel's cron interval cannot provide five-second precision; schedule times can start up to about a minute late. If exact start times matter, use the persistent production launcher on a host that keeps the worker running. Do not run production against a disposable SQLite file. Existing import/answer-enrichment scripts still target local SQL; do not use them as cloud updates. Import on a separate staging copy and explicitly migrate/validate data before replacing a production bank.
 
 ## Scheduling behavior
 
-The server checks confirmed schedules every five seconds. Each test's timer uses its saved due time, including when the browser is closed or the server restarts. Missed tests are recorded as completed when their time has elapsed. Unconfirmed drafts never start. A genuinely active exam defers another schedule until it finishes. Any visible app page can open a running scheduled exam; a closed browser cannot be opened remotely. Monitor the server process so schedules continue running.
+The persistent server checks confirmed schedules every five seconds. On Vercel, the authenticated cron function checks once per minute. Each test's timer uses its saved due time, including when the browser is closed or the server restarts. Missed tests are recorded as completed when their time has elapsed. Unconfirmed drafts never start. A genuinely active exam defers another schedule until it finishes. Any visible app page can open a running scheduled exam; a closed browser cannot be opened remotely. Monitor the scheduler or cron invocation.
 
 ## Verification and operations
 

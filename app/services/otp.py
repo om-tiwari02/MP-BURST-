@@ -1,13 +1,13 @@
 import hashlib
 import hmac
-import json
 import logging
 import os
-import re
 import math
 from pathlib import Path
 import secrets
-import subprocess
+import smtplib
+from email.message import EmailMessage
+from email.utils import formataddr
 from datetime import datetime, timedelta
 
 from dotenv import dotenv_values
@@ -60,18 +60,32 @@ def mail_environment():
 
 
 def send_code(email, code):
+    env = mail_environment()
+    username, password = env.get('SMTP_USER'), env.get('SMTP_PASSWORD')
+    if not username or not password:
+        raise OTPError('Email service is not configured. Please try again later.')
+    message = EmailMessage()
+    message['From'] = formataddr((env.get('MAIL_FROM_NAME') or 'MP BURST', username))
+    message['To'] = email
+    message['Subject'] = 'MP BURST - Login verification code'
+    message.set_content(
+        f'Your MP BURST login code is {code}.\n\n'
+        'This code expires in 5 minutes and can be used once. Do not share it.\n'
+        'If you did not request this login, you can ignore this email.'
+    )
+    message.add_alternative(
+        '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px">'
+        '<h1>MP BURST</h1><h2>Verify your login</h2>'
+        '<p>Enter this code to finish signing in:</p>'
+        f'<p style="font-size:32px;letter-spacing:6px;font-weight:bold">{code}</p>'
+        '<p>Expires in <strong>5 minutes</strong>. Use it once and do not share it.</p>'
+        '<p>If you did not request this login, you can ignore this email.</p></div>', subtype='html')
     try:
-        result = subprocess.run(
-            ['node', str(ROOT / 'scripts' / 'send_otp.cjs')],
-            input=json.dumps({'email': email, 'code': code}), text=True,
-            capture_output=True, env=mail_environment(), timeout=35,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
-        )
-        if result.returncode:
-            match = re.fullmatch(r'Mail delivery failed \(([A-Z_]+)\)\.\s*', result.stderr)
-            logging.getLogger(__name__).warning('SMTP error: %s', match.group(1) if match else 'MAILER_PROCESS_FAILED')
-            raise RuntimeError('Mailer failed')
-    except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
+        with smtplib.SMTP_SSL(env.get('SMTP_HOST', 'smtp.gmail.com'),
+                              int(env.get('SMTP_PORT', '465')), timeout=20) as server:
+            server.login(username, password)
+            server.send_message(message)
+    except Exception as exc:
         logging.getLogger(__name__).warning('OTP mail failed: %s', type(exc).__name__)
         raise OTPError('Unable to send your code right now. Please try again in a minute.') from None
 

@@ -38,7 +38,7 @@ async def schedule_loop():
 @asynccontextmanager
 async def lifespan(app):
     initialize_limits()
-    task = asyncio.create_task(schedule_loop()) if os.getenv("SCHEDULER_ENABLED", "0") == "1" else None
+    task = asyncio.create_task(schedule_loop()) if os.getenv("SCHEDULER_ENABLED", "0") == "1" and os.getenv("VERCEL") != "1" else None
     try:
         yield
     finally:

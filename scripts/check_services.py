@@ -1,6 +1,6 @@
 """Read-only provider checks. No emails are sent; no credentials are printed."""
 import os
-import subprocess
+import smtplib
 from dotenv import load_dotenv
 
 
@@ -8,13 +8,12 @@ def main():
     load_dotenv()
     failed = False
     from app.mongo import database
-    from app.services.otp import mail_environment, ROOT
+    from app.services.otp import mail_environment
     checks = [('MongoDB', lambda: database().command('ping'))]
     def smtp():
-        result = subprocess.run(['node', str(ROOT / 'scripts/send_otp.cjs'), '--verify'],
-                                env=mail_environment(), capture_output=True, timeout=35)
-        if result.returncode:
-            raise RuntimeError('SMTP verification failed')
+        env = mail_environment()
+        with smtplib.SMTP_SSL(env.get('SMTP_HOST', 'smtp.gmail.com'), int(env.get('SMTP_PORT', '465')), timeout=20) as server:
+            server.login(env['SMTP_USER'], env['SMTP_PASSWORD'])
     checks.append(('SMTP authentication (no email sent)', smtp))
     def groq_check():
         import groq
