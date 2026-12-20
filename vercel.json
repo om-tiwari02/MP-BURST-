@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/api/scheduler",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     }
   ],
   "functions": {
